@@ -1,47 +1,164 @@
-<html>  
-    <head>
-        <meta charset="utf-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=0"/>
-        <link rel="stylesheet" href="css/bulma.min.css">
-    </head>
+<!-- Loaded by main.go, which replaces the content of index.html with this page. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWT decoder</title>
+<link rel="icon" href="favicon.svg">
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono.woff2) format("woff2");font-weight:400 500;font-display:swap}
 
-<body style="margin:0; padding:0;">
-   
-    <div class="block"><h1 class="title has-text-centered" id="title">Hogosuru Online JWT decoder</h1></div>
-    
-    <div class="columns">
-        <div class="column is-one-fifth"></div>
-        <div class="column"><textarea class="textarea is-link" placeholder="Paste JWT here" id="jwttextarea"></textarea></div>
-        <div class="column is-one-fifth"></div>
-    </div>
+:root{
+  --bg:#0b0b0d;--card:#141417;--well:#0e0e10;--up:#26262b;--line:#2a2a30;--ink:#f4f4f5;--mute:#a1a1aa;
+  --h:#ff8fab;--p:#8ab8ff;--s:#f2c56b;--ok:#5fd99a;--okbg:#12291e;--bad:#ff8a80;--badbg:#341717;
+  --shadow:0 1px 0 #ffffff0d inset,0 12px 32px #0006;color-scheme:dark
+}
+:root[data-theme=light]{
+  --bg:#f5f5f6;--card:#fff;--well:#f7f7f8;--up:#fff;--line:#e2e2e6;--ink:#18181b;--mute:#5d5d66;
+  --h:#c2185b;--p:#1d5fd6;--s:#8f5600;--ok:#0a6b3d;--okbg:#e5f6ec;--bad:#b3261e;--badbg:#fdeceb;
+  --shadow:0 1px 2px #0000000d,0 8px 24px #0000000a;color-scheme:light
+}
 
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif}
+h1,h2,p{margin:0}
+h2{font-size:15px;font-weight:500}
+[hidden],:empty:is(#error,#life){display:none}
+button{font:inherit;cursor:pointer;transition:background .15s,color .15s}
+button:focus-visible,a:focus-visible,#keyjwt:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+textarea{display:block;width:100%;font:inherit}
+textarea::placeholder{color:var(--mute);opacity:1;-webkit-text-fill-color:var(--mute)}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.wrap{width:100%;max-width:1400px;margin:0 auto;padding-inline:clamp(16px,2.5vw,32px)}
+.ghost{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:14px}
+.ghost:hover{background:var(--up);color:var(--ink)}
 
-    <div class="columns">
-        <div class="column is-one-fifth"></div>
-        <div class="column">Header</div>
-        <div class="column">Payload</div>
-        <div class="column is-one-fifth"></div>
-    </div>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-block:14px}
+h1{flex:1 1 auto;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.private{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+header a{padding:11px 12px;color:var(--mute);font-size:14px;text-decoration:none}
+header a:hover{color:var(--ink)}
+#theme{display:grid;place-items:center;width:44px;padding:0}
 
-    <div class="columns">
-        <div class="column is-one-fifth"></div>
-        <div class="column"><textarea class="textarea is-info" id="headerjwt" readonly></textarea></div>
-        <div class="column"><textarea class="textarea is-info" id="payloadjwt" readonly></textarea></div>
-        <div class="column is-one-fifth"></div>
-    </div>
+main{flex:1 0 auto;display:flex;flex-wrap:wrap;gap:16px;padding-block:4px 32px}
+.col{flex:1 1 440px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);transition:border-color .15s}
+.grow{flex:1 0 auto;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:10px 10px 0 20px}
+.top label{font-weight:500}
 
+/* The token is typed in a transparent textarea laid over its coloured copy. */
+#token:focus-within{border-color:var(--p)}
+.editor{position:relative;flex:1 0 auto;margin:10px 20px 20px;font-size:clamp(16px,1.7vw,22px);line-height:1.7}
+#colored{min-height:180px}
+#colored,#jwttextarea{white-space:pre-wrap;word-break:break-all}
+#jwttextarea{position:absolute;inset:0;height:100%;padding:0;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.seg{transition:opacity .15s}
+.seg.h{color:var(--h)}.seg.p{color:var(--p)}.seg.s{color:var(--s)}.seg.extra{color:var(--bad)}.dot{color:var(--mute)}
+main:has(#header:hover) .seg:not(.h),main:has(#payload:hover) .seg:not(.p),main:has(#signature:hover) .seg:not(.s){opacity:.3}
+#error{margin:0 12px 12px;padding:12px 14px;border-radius:10px;background:var(--badbg);color:var(--bad)}
 
-    <div class="columns">
-        <div class="column is-one-fifth"></div>
-        <div class="column">Key</div>
-        <div class="column is-one-fifth"></div>
-    </div>
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px 10px 20px;border-top:1px solid var(--line)}
+.examples>span{flex:1 1 auto;color:var(--mute);font-size:14px}
+.tabs{display:flex;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.tabs button{min-height:44px;padding:0 clamp(9px,1vw,14px);border:0;border-radius:9px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
+.tabs button:hover,.tabs [aria-pressed=true]{color:var(--ink)}
+.tabs [aria-pressed=true]{background:var(--up)}
 
+#signature{padding:18px 20px 20px}
+#signature .top{align-items:baseline;min-height:0;padding:0 0 12px}
+#signature h2{color:var(--s)}
+#signature label{color:var(--mute);font-size:14px;font-weight:400}
+#keyjwt{padding:10px 14px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:var(--well);color:var(--ink);font-size:16px;line-height:1.5;word-break:break-all}
+#verdict{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--well)}
+#verdict svg{flex:none}
+#verdict strong{display:block;font-size:16px;font-weight:600}
+#verdict span{font-size:14px}
+#verdict.ok{background:var(--okbg)}#verdict.bad{background:var(--badbg)}
+#verdict.ok :is(svg,strong){color:var(--ok)}#verdict.bad :is(svg,strong){color:var(--bad)}
 
-    <div class="columns">
-        <div class="column is-one-fifth"></div>
-        <div class="column"><textarea class="textarea is-info" id="keyjwt"></textarea></div>
-        <div class="column is-one-fifth"></div>
-    </div>
+#header h2,#header .k{color:var(--h)}
+#payload h2,#payload .k{color:var(--p)}
+.json{padding:4px 8px 0;font-size:clamp(13px,3.5vw,15px);line-height:1.8}
+#payloadjwt{flex:1 0 auto;padding-bottom:20px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:16px;padding:0 12px;border-radius:6px;overflow-wrap:anywhere}
+.row:hover{background:var(--well)}
+.v{white-space:pre-wrap}
+.date{font:14px/27px Geist,system-ui,sans-serif;color:var(--mute)}
+#algnote{padding:10px 20px 18px;color:var(--mute);font-size:14px}
+#life{padding:16px 20px 18px;border-top:1px solid var(--line)}
+.life p{font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.life.bad p{color:var(--bad)}
+.bar{height:6px;margin:12px 0 8px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar div{height:100%;border-radius:3px;background:var(--p)}
+.life.bad .bar div{background:var(--bad)}
+.ends{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--mute)}
+.ends :last-child{text-align:right}
+
+@media(max-width:600px){.private{order:9;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <svg aria-hidden="true" width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="var(--ink)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H8.5a3.5 3.5 0 0 0-3.5 3.5V10l-3 3 3 3v3.5A3.5 3.5 0 0 0 8.5 23H10M24 3h1.5A3.5 3.5 0 0 1 29 6.5V10l3 3-3 3v3.5a3.5 3.5 0 0 1-3.5 3.5H24"/><path d="M13.5 11v4M20.5 11v4" stroke-width="3.5"/></svg>
+  <h1>JWT decoder</h1>
+  <span class="private"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h10v7H3zM5 7V5a3 3 0 0 1 6 0v2"/></svg>Your token stays in this browser</span>
+  <a href="https://github.com/realPy/hogosuru">hogosuru</a>
+  <button type="button" class="ghost" id="theme" aria-label="Switch between light and dark theme"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="7"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
+</header>
+
+<main class="wrap">
+  <div class="col">
+    <section class="card grow" id="token">
+      <div class="top">
+        <label for="jwttextarea">Encoded token</label>
+        <button type="button" class="ghost" id="clear">Clear</button>
+      </div>
+      <div class="editor mono">
+        <div id="colored" aria-hidden="true"></div>
+        <textarea id="jwttextarea" placeholder="Paste a JWT here" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div id="error" role="alert"></div>
+      <div class="examples">
+        <span>Try an example</span>
+        <div class="tabs">
+          <button type="button" class="sample" aria-pressed="false">HS256</button>
+          <button type="button" class="sample" aria-pressed="false">RS256</button>
+          <button type="button" class="sample" aria-pressed="false">Expired</button>
+          <button type="button" class="sample" aria-pressed="false">Broken</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="signature">
+      <div class="top">
+        <h2>Signature</h2>
+        <label for="keyjwt" id="keylabel">Key</label>
+      </div>
+      <textarea id="keyjwt" class="mono" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div id="verdict" role="status"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="header">
+      <div class="top">
+        <h2>Header</h2>
+        <button type="button" class="ghost" id="copyheader" aria-label="Copy header">Copy</button>
+      </div>
+      <div id="headerjwt" class="json mono"></div>
+      <div id="algnote"></div>
+    </section>
+
+    <section class="card grow" id="payload">
+      <div class="top">
+        <h2>Payload</h2>
+        <button type="button" class="ghost" id="copypayload" aria-label="Copy payload">Copy</button>
+      </div>
+      <div id="payloadjwt" class="json mono"></div>
+      <div id="life"></div>
+    </section>
+  </div>
+</main>
 </body>
-</html>
