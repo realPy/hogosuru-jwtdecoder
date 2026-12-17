@@ -3,18 +3,44 @@
 package view
 
 import (
-	"bytes"
-	"encoding/json"
-	"fmt"
-	"html"
 	"strconv"
 	"strings"
+
+	"github.com/realPy/hogosuru-jwtdecoder/json"
 )
 
 // FormatDate writes a Unix time, in seconds, for the reader.
 type FormatDate func(unix float64) string
 
 var segmentClass = []string{"h", "p", "s"}
+
+// escape does the same as html.EscapeString, which is much bigger.
+func escape(s string) string {
+	var b strings.Builder
+	start := 0
+	for i := 0; i < len(s); i++ {
+		var e string
+		switch s[i] {
+		case '<':
+			e = "&lt;"
+		case '>':
+			e = "&gt;"
+		case '&':
+			e = "&amp;"
+		case '"':
+			e = "&#34;"
+		case '\'':
+			e = "&#39;"
+		default:
+			continue
+		}
+		b.WriteString(s[start:i])
+		b.WriteString(e)
+		start = i + 1
+	}
+	b.WriteString(s[start:])
+	return b.String()
+}
 
 // Token colours each part of an encoded token.
 func Token(raw string) string {
@@ -27,7 +53,7 @@ func Token(raw string) string {
 		if i > 0 {
 			b.WriteString(`<span class="dot">.</span>`)
 		}
-		b.WriteString(`<span class="seg ` + class + `">` + html.EscapeString(part) + `</span>`)
+		b.WriteString(`<span class="seg ` + class + `">` + escape(part) + `</span>`)
 	}
 	return b.String()
 }
@@ -38,25 +64,20 @@ func JSON(raw []byte, date FormatDate) string {
 	if raw == nil {
 		return ""
 	}
-	var buf bytes.Buffer
-	if err := json.Indent(&buf, raw, "", "  "); err != nil {
-		return ""
-	}
-
 	var b strings.Builder
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+	for _, line := range strings.Split(json.Indent(raw), "\n") {
 		text := strings.TrimLeft(line, " ")
 		indent := len(line) - len(text)
 		key, value := splitKey(text)
 
 		b.WriteString(`<div class="row"><div style="padding-left:` + strconv.Itoa(indent) + `ch">`)
 		if key != "" {
-			b.WriteString(`<span class="k">` + html.EscapeString(key) + `: </span>`)
+			b.WriteString(`<span class="k">` + escape(key) + `: </span>`)
 		}
-		b.WriteString(`<span class="v">` + html.EscapeString(value) + `</span></div>`)
+		b.WriteString(`<span class="v">` + escape(value) + `</span></div>`)
 		if indent == 2 && isTimeClaim(key) {
 			if unix, err := strconv.ParseFloat(strings.TrimSuffix(value, ","), 64); err == nil && validTime(unix) {
-				b.WriteString(`<span class="date">` + html.EscapeString(date(unix)) + `</span>`)
+				b.WriteString(`<span class="date">` + escape(date(unix)) + `</span>`)
 			}
 		}
 		b.WriteString(`</div>`)
@@ -125,8 +146,8 @@ func Lifetime(claims map[string]interface{}, now float64, date FormatDate) strin
 	out := `<div class="life ` + class + `"><p>` + title + `</p>`
 	if hasIat && iat < exp {
 		percent := min(max((now-iat)/(exp-iat)*100, 0), 100)
-		out += fmt.Sprintf(`<div class="bar" aria-hidden="true"><div style="width:%.1f%%"></div></div>`, percent) +
-			`<div class="ends"><span>Issued ` + html.EscapeString(date(iat)) + `</span><span>Expires ` + html.EscapeString(date(exp)) + `</span></div>`
+		out += `<div class="bar" aria-hidden="true"><div style="width:` + strconv.FormatFloat(percent, 'f', 1, 64) + `%"></div></div>` +
+			`<div class="ends"><span>Issued ` + escape(date(iat)) + `</span><span>Expires ` + escape(date(exp)) + `</span></div>`
 	}
 	return out + `</div>`
 }

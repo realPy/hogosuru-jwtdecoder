@@ -2,41 +2,47 @@
 package samples
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/base64"
-	"fmt"
-	"strings"
+	"strconv"
 )
 
 const secret = "demo-secret"
 
-// Get returns the token and the key of a sample. HMAC samples are signed on
-// the fly so that their dates stay relevant.
-func Get(name string, now int64) (token, key string) {
+// Signer makes a HS256 signature, and gives it to done, possibly later.
+type Signer func(msg, secret []byte, done func(sig []byte))
+
+// Get gives to done the token and the key of a sample. HMAC samples are signed
+// on the fly so that their dates stay relevant.
+func Get(name string, now int64, sign Signer, done func(token, key string)) {
 	const hour = 3600
-	current := sign(now-hour/4, now+hour)
+	current := encode(now-hour/4, now+hour)
 
 	switch name {
 	case "HS256":
-		return current, secret
+		signed(current, sign, func(token string) { done(token, secret) })
 	case "RS256":
-		return rs256Token, rs256Key
+		done(rs256Token, rs256Key)
 	case "Expired":
-		return sign(now-9*24*hour, now-2*24*hour), "not-the-right-secret"
+		signed(encode(now-9*24*hour, now-2*24*hour), sign, func(token string) { done(token, "not-the-right-secret") })
 	case "Broken":
-		return current[:strings.LastIndex(current, ".")], ""
+		done(current, "")
+	default:
+		done("", "")
 	}
-	return "", ""
 }
 
-func sign(iat, exp int64) string {
+// encode returns the token to sign.
+func encode(iat, exp int64) string {
 	enc := base64.RawURLEncoding
-	payload := fmt.Sprintf(`{"iss":"https://auth.example.com","sub":"user_4821","name":"Zoé Martin","roles":["editor","billing"],"iat":%d,"exp":%d}`, iat, exp)
-	input := enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." + enc.EncodeToString([]byte(payload))
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(input))
-	return input + "." + enc.EncodeToString(mac.Sum(nil))
+	payload := `{"iss":"https://auth.example.com","sub":"user_4821","name":"Zoé Martin","roles":["editor","billing"],"iat":` +
+		strconv.FormatInt(iat, 10) + `,"exp":` + strconv.FormatInt(exp, 10) + `}`
+	return enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." + enc.EncodeToString([]byte(payload))
+}
+
+func signed(input string, sign Signer, done func(token string)) {
+	sign([]byte(input), []byte(secret), func(sig []byte) {
+		done(input + "." + base64.RawURLEncoding.EncodeToString(sig))
+	})
 }
 
 // The private key of this pair was thrown away after signing. Expires in 2036.

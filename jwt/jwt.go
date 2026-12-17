@@ -2,10 +2,11 @@ package jwt
 
 import (
 	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"fmt"
+	"strconv"
 	"strings"
+
+	"github.com/realPy/hogosuru-jwtdecoder/json"
 )
 
 // Token is the result of decoding a JWT. Decoding is lenient: every part that
@@ -30,7 +31,7 @@ func Decode(raw string) Token {
 
 	parts := strings.Split(raw, ".")
 	if len(parts) != 3 {
-		t.Problems = append(t.Problems, fmt.Sprintf("A JWT has 3 parts separated by dots. This one has %d.", len(parts)))
+		t.Problems = append(t.Problems, "A JWT has 3 parts separated by dots. This one has "+strconv.Itoa(len(parts))+".")
 	}
 
 	var err error
@@ -63,8 +64,8 @@ func decodeObject(part string) ([]byte, map[string]interface{}, error) {
 	if err != nil {
 		return nil, nil, errors.New("it is not valid base64url")
 	}
-	var obj map[string]interface{}
-	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
+	obj, ok := json.Object(raw)
+	if !ok {
 		return nil, nil, errors.New("it is not a JSON object")
 	}
 	return raw, obj, nil

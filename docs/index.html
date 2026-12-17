@@ -21,19 +21,9 @@
     </head>
     <body>
         <p id="loading" role="status">Loading…</p>
-        <script>
-            const go = new Go();
-            // Without instantiateStreaming, or if the server sends the wrong MIME type, load it whole.
-            const load = async () => {
-                try {
-                    return await WebAssembly.instantiateStreaming(fetch("jwtdecode.wasm"), go.importObject);
-                } catch (e) {
-                    const response = await fetch("jwtdecode.wasm");
-                    if (!response.ok) throw new Error("jwtdecode.wasm: HTTP " + response.status);
-                    return WebAssembly.instantiate(await response.arrayBuffer(), go.importObject);
-                }
-            };
-            load().then(({ instance }) => go.run(instance)).catch((e) => {
+        <script type="module">
+            import { start } from "./hogosuru.js";
+            start("jwtdecode.wasm").catch((e) => {
                 console.error(e);
                 const loading = document.getElementById("loading");
                 if (loading) loading.textContent = "The decoder could not be loaded. Reload the page, or try another browser.";

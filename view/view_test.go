@@ -1,6 +1,7 @@
 package view
 
 import (
+	"html"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,6 +13,12 @@ func TestEscaping(t *testing.T) {
 	const evil = `<img src=x onerror=alert(1)>`
 	assert.NotContains(t, Token(evil+"."+evil+"."+evil+"."+evil), "<img")
 	assert.NotContains(t, JSON([]byte(`{"`+evil+`":"`+evil+`","a":["`+evil+`"]}`), fakeDate), "<img")
+}
+
+func TestEscapeLikeTheStandardLibrary(t *testing.T) {
+	for _, s := range []string{"", "abc", `<a href='x' b="y">&amp;é😀</a>`, "<", "a&", "\x00\xff'"} {
+		assert.Equal(t, html.EscapeString(s), escape(s))
+	}
 }
 
 func TestJSON(t *testing.T) {

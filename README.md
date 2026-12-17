@@ -2,7 +2,7 @@
 Hogosuru JWT Online Decoder
 =========
 
-JWT online decoder written in GO wih hogosuru 1.5.0 and use the latest feature struct tags helper.
+JWT online decoder written in GO wih hogosuru v2: the page is linked to the code by struct tags and signals.
 All operation is exclusvely compute in your browser (no data is transmitted to a server)
 
 

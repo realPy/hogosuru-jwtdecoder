@@ -1,15 +1,5 @@
 package jwt
 
-import (
-	"crypto/rsa"
-	"errors"
-
-	"github.com/realPy/hogosuru-jwtdecoder/crypto/hs256"
-	"github.com/realPy/hogosuru-jwtdecoder/crypto/hs384"
-	"github.com/realPy/hogosuru-jwtdecoder/crypto/hs512"
-	"github.com/realPy/hogosuru-jwtdecoder/crypto/rs256"
-)
-
 // Status is the outcome of a signature check.
 type Status int
 
@@ -21,6 +11,7 @@ const (
 	BadKey                    // the key itself can't be read
 	Invalid                   // the signature doesn't match
 	Valid
+	Unavailable // the browser can't check signatures on this page
 )
 
 // Supported reports whether Verify can check this algorithm.
@@ -32,36 +23,23 @@ func Supported(alg string) bool {
 	return false
 }
 
+// Verifier checks a signature made with a supported algorithm, and gives BadKey,
+// Invalid, Valid or Unavailable to done, possibly later.
+type Verifier func(alg string, msg, sig, key []byte, done func(Status))
+
 // Verify checks the token's signature with the given secret or PEM public key.
-func (t Token) Verify(key string) Status {
+// It calls done once, possibly later.
+func (t Token) Verify(key string, verify Verifier, done func(Status)) {
 	switch {
 	case len(t.Problems) > 0:
-		return Malformed
+		done(Malformed)
 	case t.Header == nil:
-		return Empty
+		done(Empty)
 	case !Supported(t.Alg()):
-		return Unsupported
+		done(Unsupported)
 	case key == "":
-		return MissingKey
+		done(MissingKey)
+	default:
+		verify(t.Alg(), []byte(t.SigningInput), t.Signature, []byte(key), done)
 	}
-
-	msg := []byte(t.SigningInput)
-	var err error
-	switch t.Alg() {
-	case "HS256":
-		err = hs256.CheckHS256(msg, t.Signature, []byte(key))
-	case "HS384":
-		err = hs384.CheckHS384(msg, t.Signature, []byte(key))
-	case "HS512":
-		err = hs512.CheckHS512(msg, t.Signature, []byte(key))
-	case "RS256":
-		err = rs256.CheckRS256(msg, t.Signature, []byte(key))
-		if err != nil && !errors.Is(err, rsa.ErrVerification) {
-			return BadKey
-		}
-	}
-	if err != nil {
-		return Invalid
-	}
-	return Valid
 }
