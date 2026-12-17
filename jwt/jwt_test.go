@@ -4,33 +4,44 @@ import (
 	"encoding/base64"
 	"testing"
 
+	"github.com/realPy/hogosuru-jwtdecoder/internal/reference"
 	"github.com/realPy/hogosuru-jwtdecoder/jwt"
 	"github.com/realPy/hogosuru-jwtdecoder/samples"
 	"github.com/stretchr/testify/assert"
 )
 
+func sample(name string, now int64) (token, key string) {
+	samples.Get(name, now, reference.SignHS256, func(t, k string) { token, key = t, k })
+	return token, key
+}
+
+func verify(t jwt.Token, key string) (status jwt.Status) {
+	t.Verify(key, reference.Verify, func(s jwt.Status) { status = s })
+	return status
+}
+
 func TestSamples(t *testing.T) {
 	for name, want := range map[string]jwt.Status{
 		"HS256": jwt.Valid, "RS256": jwt.Valid, "Expired": jwt.Invalid, "Broken": jwt.Malformed,
 	} {
-		token, key := samples.Get(name, 1800000000)
+		token, key := sample(name, 1800000000)
 		decoded := jwt.Decode(token)
-		assert.Equal(t, want, decoded.Verify(key), name)
+		assert.Equal(t, want, verify(decoded, key), name)
 		assert.Equal(t, "Zoé Martin", decoded.Payload["name"], name)
 	}
 }
 
 func TestVerify(t *testing.T) {
-	hs, _ := samples.Get("HS256", 1800000000)
-	rs, key := samples.Get("RS256", 0)
+	hs, _ := sample("HS256", 1800000000)
+	rs, key := sample("RS256", 0)
 	none := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none"}`)) + ".e30."
 
-	assert.Equal(t, jwt.Empty, jwt.Decode("  ").Verify("x"))
-	assert.Equal(t, jwt.MissingKey, jwt.Decode(hs).Verify(""))
-	assert.Equal(t, jwt.BadKey, jwt.Decode(rs).Verify("not a pem"))
-	assert.Equal(t, jwt.Invalid, jwt.Decode(rs[:len(rs)-8]+"AAAAAAAA").Verify(key))
-	assert.Equal(t, jwt.Valid, jwt.Decode(" "+rs[:50]+"\n"+rs[50:]+"\n").Verify(key))
-	assert.Equal(t, jwt.Unsupported, jwt.Decode(none).Verify("x"))
+	assert.Equal(t, jwt.Empty, verify(jwt.Decode("  "), "x"))
+	assert.Equal(t, jwt.MissingKey, verify(jwt.Decode(hs), ""))
+	assert.Equal(t, jwt.BadKey, verify(jwt.Decode(rs), "not a pem"))
+	assert.Equal(t, jwt.Invalid, verify(jwt.Decode(rs[:len(rs)-8]+"AAAAAAAA"), key))
+	assert.Equal(t, jwt.Valid, verify(jwt.Decode(" "+rs[:50]+"\n"+rs[50:]+"\n"), key))
+	assert.Equal(t, jwt.Unsupported, verify(jwt.Decode(none), "x"))
 }
 
 func TestDecodeProblems(t *testing.T) {

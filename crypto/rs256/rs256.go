@@ -6,8 +6,6 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/pem"
-	"fmt"
-
 	"errors"
 )
 
@@ -19,12 +17,12 @@ func getPublicKeyFromPayload(payload []byte) (*rsa.PublicKey, error) {
 
 	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
 	if err != nil {
-		return nil, fmt.Errorf("unable to parse public key: %w", err)
+		return nil, errors.New("unable to parse public key: " + err.Error())
 	}
 
 	key, ok := pub.(*rsa.PublicKey)
 	if !ok {
-		return nil, fmt.Errorf("key is not a *rsa.PublicKey")
+		return nil, errors.New("key is not a *rsa.PublicKey")
 	}
 
 	return key, nil

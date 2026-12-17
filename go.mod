@@ -1,9 +1,9 @@
 module github.com/realPy/hogosuru-jwtdecoder
 
-go 1.23.1
+go 1.24
 
 require (
-	github.com/realPy/hogosuru v1.5.0
+	github.com/realPy/hogosuru/v2 v2.0.0-20261217200701-81f3993f6dfd
 	github.com/stretchr/testify v1.9.0
 )
 
