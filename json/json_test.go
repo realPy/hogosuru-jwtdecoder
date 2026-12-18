@@ -5,6 +5,7 @@ import (
 	stdjson "encoding/json"
 	"math/rand/v2"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -44,8 +45,17 @@ func TestExamples(t *testing.T) {
 	for _, s := range examples {
 		check(t, []byte(s))
 	}
-	for _, n := range []int{maxDepth - 1, maxDepth, maxDepth + 1} {
-		check(t, []byte(`{"a":`+strings.Repeat("[", n-1)+strings.Repeat("]", n-1)+"}"))
+	nested := func(n int) []byte {
+		return []byte(`{"a":` + strings.Repeat("[", n-1) + strings.Repeat("]", n-1) + "}")
+	}
+	for _, n := range []int{maxDepth - 1, maxDepth} {
+		check(t, nested(n))
+	}
+	// Deeper, refused, where encoding/json goes to 10000.
+	for _, n := range []int{maxDepth + 1, 10000, 100000} {
+		if _, ok := Object(nested(n)); ok {
+			t.Errorf("depth %d accepted", n)
+		}
 	}
 }
 
@@ -77,6 +87,9 @@ func TestRandom(t *testing.T) {
 }
 
 func FuzzObject(f *testing.F) {
+	if runtime.GOOS == "js" {
+		f.Skip("the seeds are read from a file system")
+	}
 	for _, s := range examples {
 		f.Add([]byte(s))
 	}
