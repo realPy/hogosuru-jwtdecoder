@@ -9,8 +9,11 @@ import (
 	"unicode/utf8"
 )
 
-// maxDepth is the limit of encoding/json.
-const maxDepth = 10000
+// maxDepth limits the nesting. encoding/json accepts 10000, but each level is
+// a call, and the stack overflows long before: built by TinyGo, the page
+// stopped at about 250 levels in a goroutine. A token made for it would stop
+// the page; real ones have a few levels.
+const maxDepth = 100
 
 type parser struct {
 	src   []byte

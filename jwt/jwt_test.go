@@ -2,6 +2,7 @@ package jwt_test
 
 import (
 	"encoding/base64"
+	"strings"
 	"testing"
 
 	"github.com/realPy/hogosuru-jwtdecoder/internal/reference"
@@ -49,4 +50,15 @@ func TestDecodeProblems(t *testing.T) {
 		assert.NotEmpty(t, jwt.Decode(token).Problems, token)
 	}
 	assert.Empty(t, jwt.Decode("e30.e30.AA").Problems)
+}
+
+// A payload nested deeper than a browser's stack is refused, not followed.
+func TestDecodeDeep(t *testing.T) {
+	for _, n := range []int{100, 100000} {
+		payload := `{"a":` + strings.Repeat("[", n) + strings.Repeat("]", n) + "}"
+		token := "e30." + base64.RawURLEncoding.EncodeToString([]byte(payload)) + ".AA"
+		d := jwt.Decode(token)
+		assert.NotEmpty(t, d.Problems, n)
+		assert.Nil(t, d.PayloadJSON, n)
+	}
 }
