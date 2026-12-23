@@ -9,7 +9,8 @@ import (
 	"errors"
 )
 
-func getPublicKeyFromPayload(payload []byte) (*rsa.PublicKey, error) {
+// PublicKey reads an RSA public key in PEM format.
+func PublicKey(payload []byte) (*rsa.PublicKey, error) {
 	block, _ := pem.Decode([]byte(payload))
 	if block == nil {
 		return nil, errors.New("failed to decode PEM block containing public key")
@@ -38,7 +39,7 @@ func verify(msg []byte, sig []byte, pk *rsa.PublicKey) error {
 }
 
 func CheckRS256(msg []byte, sig []byte, key []byte) error {
-	rsapublic, err := getPublicKeyFromPayload(key)
+	rsapublic, err := PublicKey(key)
 	if err != nil {
 		return err
 	}

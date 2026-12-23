@@ -18,9 +18,10 @@ func verify(alg string, msg, sig, key []byte) jwt.Status {
 	if !webcrypto.Available() {
 		return jwt.Unavailable
 	}
-	algorithm, format := webcrypto.HMAC(webcrypto.Hash("SHA-"+alg[2:])), webcrypto.Raw
-	if alg == "RS256" {
-		algorithm, format = webcrypto.RSAPKCS1v15(webcrypto.SHA256), webcrypto.SPKI
+	hash := webcrypto.Hash("SHA-" + alg[2:])
+	algorithm, format := webcrypto.HMAC(hash), webcrypto.Raw
+	if alg[:2] == "RS" {
+		algorithm, format = webcrypto.RSAPKCS1v15(hash), webcrypto.SPKI
 		block, _ := pem.Decode(key)
 		if block == nil {
 			return jwt.BadKey

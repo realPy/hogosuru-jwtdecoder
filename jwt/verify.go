@@ -17,7 +17,7 @@ const (
 // Supported reports whether Verify can check this algorithm.
 func Supported(alg string) bool {
 	switch alg {
-	case "HS256", "HS384", "HS512", "RS256":
+	case "HS256", "HS384", "HS512", "RS256", "RS512":
 		return true
 	}
 	return false
