@@ -3,8 +3,10 @@
 package signature_test
 
 import (
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha512"
 	"crypto/x509"
 	"encoding/pem"
 	"testing"
@@ -63,6 +65,29 @@ func TestVerify(t *testing.T) {
 		check("HS384", msg, d.Signature, key)
 		check("HS512", msg, d.Signature, key)
 	}
+
+	// RS512, with a token signed here.
+	private, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, _ := x509.MarshalPKIXPublicKey(&private.PublicKey)
+	public := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
+	msg := []byte("header.payload")
+	hash := sha512.Sum512(msg)
+	sig, err := rsa.SignPKCS1v15(nil, private, crypto.SHA512, hash[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := result(func(done func(jwt.Status)) { signature.Verify("RS512", msg, sig, public, done) }); got != jwt.Valid {
+		t.Errorf("RS512: got %d, want valid", got)
+	}
+	check("RS512", msg, sig, public)
+	check("RS512", flip(msg, 5), sig, public)
+	check("RS512", msg, flip(sig, 0), public)
+	check("RS512", msg, nil, public)
+	check("RS512", msg, sig, []byte("not the key"))
+	check("RS256", msg, sig, public)
 
 	// Keys that cannot be read, or of another kind.
 	rs := sample("RS256", nil)

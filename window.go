@@ -54,6 +54,7 @@ var algNotes = map[string]string{
 	"HS384": "HMAC with SHA-384. The same secret signs and verifies the token.",
 	"HS512": "HMAC with SHA-512. The same secret signs and verifies the token.",
 	"RS256": "RSA with SHA-256. A private key signs, the public key verifies.",
+	"RS512": "RSA with SHA-512. A private key signs, the public key verifies.",
 }
 
 type verdict struct{ class, icon, title, text string }
@@ -67,7 +68,7 @@ const (
 var verdicts = map[jwt.Status]verdict{
 	jwt.Empty:       {"", iconDash, "Not checked yet", "Paste a token first."},
 	jwt.Malformed:   {"", iconDash, "Cannot be checked", "Fix the token first."},
-	jwt.Unsupported: {"", iconDash, "Algorithm not supported", "This tool checks HS256, HS384, HS512 and RS256."},
+	jwt.Unsupported: {"", iconDash, "Algorithm not supported", "This tool checks HS256, HS384, HS512, RS256 and RS512."},
 	jwt.MissingKey:  {"", iconDash, "Not checked yet", "Enter the key to check the signature."},
 	jwt.BadKey:      {"bad", iconCross, "Key not readable", "Paste an RSA public key in PEM format, starting with BEGIN PUBLIC KEY."},
 	jwt.Invalid:     {"bad", iconCross, "Signature invalid", "The key is wrong, or the token was changed."},
@@ -87,7 +88,7 @@ func keyFieldFor(t jwt.Token) keyField {
 	switch {
 	case t.Header == nil:
 		f.note, f.label = "The signing algorithm will appear here.", "Key"
-	case alg == "RS256":
+	case alg == "RS256", alg == "RS512":
 		f.label, f.hint, f.rows = "Public key (PEM)", "-----BEGIN PUBLIC KEY-----", 4
 	case f.note == "":
 		f.note, f.label = "This algorithm cannot be verified here.", "Key"
